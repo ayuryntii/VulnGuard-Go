@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexCore SecScan — Automated Vulnerability Scanner &amp; DevSecOps Engine</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="matrix-bg" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">NEXCORE::SECSCAN</div>
+          <div class="brand-sub">// DEVSECOPS &amp; APPSEC ENGINE</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-dot"></span> [01] POSTURE_HUD
+        </button>
+        <button class="nav-item" data-view="scanner">
+          <span class="nav-dot"></span> [02] LAUNCH_SCAN
+        </button>
+        <button class="nav-item" data-view="findings">
+          <span class="nav-dot"></span> [03] VULN_MATRIX
+        </button>
+        <button class="nav-item" data-view="integrations">
+          <span class="nav-dot"></span> [04] CYBERGOV_LINK
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-badge">
+          <span class="pulse"></span> GO_ENGINE v1.0.0 :: ARMED
+        </div>
+        <button id="btn-demo-scan" class="btn btn-accent btn-full">
+          &gt; EXEC_DEMO_AUDIT
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <div class="terminal-bar">
+        <div>
+          <span class="term-user">root@nexcore-secscan</span>:~# <span id="cmd-prompt-line">./secscan --hud --posture=live</span><span class="cursor-blink"></span>
+        </div>
+        <div class="term-meta">SARIF 2.1.0 // HMAC-SHA256 // OWASP-2021</div>
+      </div>
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">[01] SECURITY POSTURE OVERVIEW</h1>
+          <p id="page-subtitle" class="muted">&gt; Real-time SAST, CVE Dependency, Web DAST &amp; JWT Security Governance</p>
+        </div>
+        <div class="topbar-actions">
+          <select id="scan-selector" class="select-input">
+            <option value="">No scan selected</option>
+          </select>
+          <button id="btn-export-sarif" class="btn btn-outline" disabled>Export SARIF 2.1</button>
+          <button id="btn-export-json" class="btn btn-outline" disabled>Export JSON</button>
+        </div>
+      </header>
+
+      <div id="toast-banner" class="toast hidden"></div>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <section id="view-overview" class="view active">
+        <div class="kpi-grid">
+          <div class="card kpi-card grade-card">
+            <div class="kpi-label">Security Grade</div>
+            <div class="grade-row">
+              <div id="kpi-grade" class="grade-badge grade-na">-</div>
+              <div>
+                <div id="kpi-risk-score" class="kpi-value">0 / 100</div>
+                <div class="kpi-hint">Composite Risk Index</div>
+              </div>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Critical &amp; High</div>
+            <div id="kpi-crit-high" class="kpi-value text-danger">0</div>
+            <div id="kpi-crit-detail" class="kpi-hint">0 Critical • 0 High</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Medium &amp; Low</div>
+            <div id="kpi-med-low" class="kpi-value text-warn">0</div>
+            <div id="kpi-med-detail" class="kpi-hint">0 Medium • 0 Low</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Coverage &amp; Speed</div>
+            <div id="kpi-checks" class="kpi-value text-cyan">0</div>
+            <div id="kpi-files-time" class="kpi-hint">0 files • 0 ms</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Severity Distribution</h2>
+              <span class="badge-pill" id="active-scan-id">NO ACTIVE SCAN</span>
+            </div>
+            <div id="severity-bars" class="bars-container">
+              <div class="empty-state">Run a scan or click <strong>Run Instant Demo Audit</strong> to inspect posture metrics.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Scanner Module Breakdown</h2>
+              <span class="muted small">SAST • Deps • DAST • JWT</span>
+            </div>
+            <div id="module-breakdown" class="module-grid">
+              <div class="empty-state">Awaiting scan telemetry...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Audit Executions</h2>
+            <button class="btn btn-sm btn-outline" id="btn-refresh-scans">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Scan ID</th>
+                  <th>Project / Asset</th>
+                  <th>Mode</th>
+                  <th>Grade</th>
+                  <th>Risk Score</th>
+                  <th>Findings</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="7" class="empty-cell">No scans recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LAUNCH SCAN -->
+      <section id="view-scanner" class="view">
+        <div class="grid-2">
+          <form id="scan-form" class="card form-card">
+            <div class="card-header">
+              <h2>Configure Security Audit</h2>
+              <span class="badge-pill">Concurrent Go Engine</span>
+            </div>
+
+            <div class="form-group">
+              <label for="project_name">Project / Asset Name</label>
+              <input id="project_name" type="text" placeholder="e.g. Cirebon-CyberGov Production" required />
+            </div>
+
+            <div class="form-group">
+              <label for="scan_mode">Scan Mode</label>
+              <select id="scan_mode">
+                <option value="repo">Repository Audit (SAST + Secrets + CVE Dependencies)</option>
+                <option value="web">Web Posture Audit (DAST Headers, TLS, CORS, Exposure)</option>
+                <option value="jwt">JWT Security Inspector</option>
+                <option value="full">Full Hybrid Audit (Repo + Web + Optional JWT)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="group-repo">
+              <label for="repo_path">Local Repository Path</label>
+              <input id="repo_path" type="text" placeholder="e.g. C:\Projects\Cirebon-CyberGov" />
+            </div>
+
+            <div class="form-group hidden" id="group-url">
+              <label for="target_url">Target Web URL (Authorized Targets Only)</label>
+              <input id="target_url" type="url" placeholder="https://localhost:8000" />
+            </div>
+
+            <div class="form-group hidden" id="group-jwt">
+              <label for="jwt_token">JWT Token to Audit</label>
+              <textarea id="jwt_token" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+            </div>
+
+            <div class="form-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="online_cve" />
+                Enable live OSV.dev CVE lookup (requires internet)
+              </label>
+            </div>
+
+            <hr class="divider" />
+
+            <div class="form-group">
+              <label for="webhook_url">Auto-Push Webhook URL (Optional)</label>
+              <input id="webhook_url" type="text" placeholder="http://127.0.0.1:8080/api/webhooks/mock-receiver" />
+            </div>
+
+            <div class="grid-2-tight">
+              <div class="form-group">
+                <label for="webhook_type">Integration Format</label>
+                <select id="webhook_type">
+                  <option value="cirebon-cybergov">Cirebon-CyberGov (GRC/Vuln)</option>
+                  <option value="nexcore-soc">NexCore-SOC-Intelligence</option>
+                  <option value="generic">Generic JSON</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="webhook_secret">HMAC-SHA256 Secret</label>
+                <input id="webhook_secret" type="password" placeholder="Optional signing secret" />
+              </div>
+            </div>
+
+            <button type="submit" id="btn-start-scan" class="btn btn-primary btn-full">
+              Execute Security Scan
+            </button>
+          </form>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Engine Capabilities</h2>
+              <span class="badge-pill">OWASP 2021 Aligned</span>
+            </div>
+            <ul class="capability-list">
+              <li>
+                <strong>SAST &amp; Secret Scanner (Concurrent Goroutines)</strong>
+                <p>Detects SQLi sinks (Laravel <code>DB::raw</code>/concat), unescaped XSS (<code>{!! !!}</code>, <code>dangerouslySetInnerHTML</code>), RCE sinks, weak MD5/SHA1, AWS/GitHub tokens, PEM private keys, and <code>APP_DEBUG=true</code>.</p>
+              </li>
+              <li>
+                <strong>Dependency &amp; CVE Auditor</strong>
+                <p>Parses <code>composer.json</code>, <code>composer.lock</code>, <code>package.json</code>, <code>go.mod</code>, and <code>requirements.txt</code> against embedded advisories + optional live OSV.dev API.</p>
+              </li>
+              <li>
+                <strong>Non-Destructive Web Posture DAST</strong>
+                <p>Audits HSTS, CSP, X-Frame-Options, cookie flags (<code>HttpOnly/Secure/SameSite</code>), CORS credential reflection, TLS protocol &amp; certificate expiry, and exposed <code>.env/.git</code> paths.</p>
+              </li>
+              <li>
+                <strong>JWT Cryptographic Auditor</strong>
+                <p>Flags <code>alg: none</code>, missing <code>exp</code> claims, sensitive payload fields, and dictionary-weak HS256 secrets.</p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: FINDINGS -->
+      <section id="view-findings" class="view">
+        <div class="card">
+          <div class="filter-bar">
+            <input id="filter-search" type="text" placeholder="Search rule ID, title, file, CWE, CVE..." />
+            <select id="filter-severity">
+              <option value="ALL">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+              <option value="INFO">INFO</option>
+            </select>
+            <select id="filter-module">
+              <option value="ALL">All Modules</option>
+              <option value="sast">SAST</option>
+              <option value="deps">Dependencies (CVE)</option>
+              <option value="dast">Web DAST</option>
+              <option value="jwt">JWT Audit</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Rule / CVE</th>
+                  <th>Module</th>
+                  <th>Title</th>
+                  <th>Location</th>
+                  <th>OWASP / CWE</th>
+                </tr>
+              </thead>
+              <tbody id="findings-tbody">
+                <tr><td colspan="6" class="empty-cell">Select or run a scan to view findings.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="finding-detail" class="card hidden">
+          <div class="card-header">
+            <h2 id="detail-title">Finding Detail</h2>
+            <button id="btn-close-detail" class="btn btn-sm btn-outline">Close</button>
+          </div>
+          <div id="detail-body" class="detail-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: INTEGRATIONS -->
+      <section id="view-integrations" class="view">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Dispatch Active Scan to Platform</h2>
+              <span class="badge-pill">HMAC-SHA256 Signed</span>
+            </div>
+            <form id="webhook-form">
+              <div class="form-group">
+                <label for="wh-target-type">Target Platform Adapter</label>
+                <select id="wh-target-type">
+                  <option value="cirebon-cybergov">Cirebon-CyberGov (Vulnerability Management API)</option>
+                  <option value="nexcore-soc">NexCore-SOC-Intelligence (Alert Feed)</option>
+                  <option value="generic">Generic DevSecOps Webhook</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="wh-url">Endpoint URL</label>
+                <input id="wh-url" type="text" value="/api/webhooks/mock-receiver" required />
+              </div>
+              <div class="form-group">
+                <label for="wh-secret">Signing Secret</label>
+                <input id="wh-secret" type="text" value="nexcore-shared-secret" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Send Active Scan Report</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Webhook Delivery Log</h2>
+              <button id="btn-refresh-wh" class="btn btn-sm btn-outline">Refresh</button>
+            </div>
+            <div id="wh-deliveries-list" class="wh-list">
+              <div class="empty-state">No webhook deliveries yet.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Built-in Mock Receiver Inspector (Simulates Cirebon-CyberGov Ingestion)</h2>
+            <span class="badge-pill">POST /api/webhooks/mock-receiver</span>
+          </div>
+          <pre id="wh-payload-preview" class="code-preview">No payload received yet. Click "Run Instant Demo Audit" or dispatch a report above.</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Compiled Go binaries
+*.exe
+*.out
+nexcore-secscan
+
+# Local scan runtime data & generated reports
+data/
+*.sarif
+*.sarif.json
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
